@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operations Management — Statistical Process Control</title>
+<style>
+  /* ── Reset & Base ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:    #1a2744;
+    --blue:    #2557a7;
+    --accent:  #c8932a;
+    --light:   #f4f6fb;
+    --white:   #ffffff;
+    --text:    #1a1a2e;
+    --muted:   #4a5568;
+    --border:  #d0d9e8;
+    --warn-bg: #fff8ec;
+    --warn-border: #c8932a;
+    --tip-bg:  #eef3fb;
+    --tip-border: #2557a7;
+    --code-bg: #1a2744;
+    --code-text: #e8edf5;
+    --formula-bg: #f0f4fb;
+    --gap: 2rem;
+    --radius: 6px;
+    --font-body: Georgia, 'Times New Roman', serif;
+    --font-mono: 'Courier New', Courier, monospace;
+    --font-sans: 'Trebuchet MS', Helvetica, sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+    line-height: 1.75;
+    color: var(--text);
+    background: var(--white);
+  }
+
+  /* ── Skip link ────────────────────────────────────────────── */
+  .skip-link {
+    position: absolute;
+    top: -999px; left: 0;
+    background: var(--blue); color: #fff;
+    padding: 0.5rem 1rem;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    z-index: 1000;
+    border-radius: 0 0 var(--radius) 0;
+  }
+  .skip-link:focus { top: 0; }
+
+  /* ── Header ───────────────────────────────────────────────── */
+  header {
+    background: var(--navy);
+    color: var(--white);
+    padding: 2.5rem 2rem 2rem;
+    text-align: center;
+  }
+
+  header .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #8fa8d0;
+    margin-bottom: 0.75rem;
+  }
+
+  header h1 {
+    font-family: var(--font-sans);
+    font-size: clamp(1.6rem, 4vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--white);
+    margin-bottom: 0.5rem;
+  }
+
+  header h1 em {
+    color: #a8c4f0;
+    font-style: italic;
+  }
+
+  header .subtitle {
+    font-size: 1rem;
+    color: #8fa8d0;
+    max-width: 55ch;
+    margin: 0 auto 1.75rem;
+    font-family: var(--font-sans);
+  }
+
+  /* ── Nav ──────────────────────────────────────────────────── */
+  nav {
+    background: var(--blue);
+    padding: 0;
+    overflow-x: auto;
+  }
+
+  nav ul {
+    list-style: none;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  nav a {
+    display: block;
+    padding: 0.75rem 1.25rem;
+    color: #d8e8ff;
+    text-decoration: none;
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    border-bottom: 3px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+
+  nav a:hover, nav a:focus {
+    color: var(--white);
+    border-bottom-color: var(--accent);
+    outline: none;
+  }
+
+  nav a:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+  }
+
+  /* ── Main Layout ──────────────────────────────────────────── */
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 1.5rem 4rem;
+  }
+
+  /* ── Section ──────────────────────────────────────────────── */
+  section {
+    padding-top: 3.5rem;
+    border-top: 2px solid var(--border);
+    margin-top: 3.5rem;
+  }
+
+  section:first-of-type {
+    border-top: none;
+    margin-top: 2rem;
+  }
+
+  .section-num {
+    display: inline-block;
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--blue);
+    background: var(--formula-bg);
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.65rem;
+    border-radius: 99px;
+    margin-bottom: 0.75rem;
+  }
+
+  section h2 {
+    font-family: var(--font-sans);
+    font-size: clamp(1.3rem, 3vw, 1.75rem);
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 0.25rem;
+  }
+
+  section h2 .section-title-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+  }
+
+  .core-idea {
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin: 1.5rem 0 0.5rem;
+  }
+
+  section > p, section > .intro-p {
+    color: var(--muted);
+    margin-bottom: 1rem;
+    max-width: 70ch;
+  }
+
+  /* ── Formula Cards ────────────────────────────────────────── */
+  .formula-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0 2rem;
+  }
+
+  .formula-card {
+    background: var(--formula-bg);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--blue);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+  }
+
+  .formula-card .fc-label {
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .formula-card .fc-formula {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    color: var(--navy);
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  /* ── Key Point (◆) ────────────────────────────────────────── */
+  .key-point {
+    background: var(--tip-bg);
+    border-left: 4px solid var(--tip-border);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 1rem 1.25rem;
+    margin: 1.5rem 0;
+    font-size: 0.97rem;
+  }
+
+  .key-point::before {
+    content: "◆";
+    color: var(--blue);
+    font-size: 0.85rem;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  /* ── Warning (⚠) ──────────────────────────────────────────── */
+  .warning {
+    background: var(--warn-bg);
+    border-left: 4px solid var(--warn-border);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 1rem 1.25rem;
+    margin: 1.5rem 0;
+    font-size: 0.97rem;
+  }
+
+  .warning::before {
+    content: "⚠";
+    color: var(--accent);
+    font-size: 1rem;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  /* ── Worked Example ───────────────────────────────────────── */
+  .example {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin: 2rem 0;
+    overflow: hidden;
+  }
+
+  .example-header {
+    background: var(--navy);
+    color: var(--white);
+    padding: 0.7rem 1.25rem;
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .example-header span {
+    color: #8fa8d0;
+    font-weight: 400;
+  }
+
+  .example-body {
+    padding: 1.5rem 1.5rem 1.25rem;
+  }
+
+  .example-body h3 {
+    font-family: var(--font-sans);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 0.75rem;
+  }
+
+  .example-body p {
+    margin-bottom: 0.75rem;
+    color: var(--muted);
+  }
+
+  .example-body ol {
+    padding-left: 1.5rem;
+    margin-bottom: 1rem;
+    color: var(--text);
+  }
+
+  .example-body ol li {
+    margin-bottom: 0.6rem;
+  }
+
+  .example-body ol li strong {
+    color: var(--navy);
+  }
+
+  /* ── Code blocks ──────────────────────────────────────────── */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    font-family: var(--font-mono);
+    font-size: 0.87rem;
+    line-height: 1.7;
+    padding: 1.1rem 1.3rem;
+    border-radius: var(--radius);
+    overflow-x: auto;
+    margin: 1rem 0;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.87em;
+    background: var(--formula-bg);
+    color: var(--navy);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+  }
+
+  pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+    font-size: inherit;
+  }
+
+  /* ── Data Tables ──────────────────────────────────────────── */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 1rem 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    min-width: 360px;
+  }
+
+  thead tr {
+    background: var(--navy);
+    color: var(--white);
+  }
+
+  thead th {
+    padding: 0.6rem 0.9rem;
+    text-align: left;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  tbody tr:nth-child(even) { background: var(--light); }
+
+  tbody td {
+    padding: 0.5rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  tbody tr.critical {
+    background: #eef3fb;
+    font-weight: 600;
+  }
+
+  tbody tr.out-of-control {
+    background: #fff3e0;
+    font-weight: 600;
+    color: #7c4a00;
+  }
+
+  .star { color: var(--blue); }
+
+  /* ── Sigma selector ───────────────────────────────────────── */
+  .sigma-table {
+    background: var(--formula-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin: 1.25rem 0;
+  }
+
+  .sigma-table table { min-width: 0; }
+
+  /* ── Errors table ─────────────────────────────────────────── */
+  #errors table td:first-child {
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  #errors table td:last-child {
+    color: var(--navy);
+  }
+
+  /* ── Footer ───────────────────────────────────────────────── */
+  footer {
+    background: var(--navy);
+    color: #8fa8d0;
+    text-align: center;
+    padding: 1.75rem 1rem;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* ── Focus visible ────────────────────────────────────────── */
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ── Responsive ───────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    header { padding: 1.75rem 1rem 1.5rem; }
+    .formula-grid { grid-template-columns: 1fr; }
+    .example-body { padding: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<header>
+  <p class="eyebrow">Operations Management · Chapter 4</p>
+  <h1>The <em>Field Guide</em> to<br>Statistical Process Control</h1>
+  <p class="subtitle">Three control chart types, two passes through the key formulas, and the control vs. capable distinction — explained through original worked examples.</p>
+</header>
+
+<nav aria-label="Section navigation">
+  <ul>
+    <li><a href="#xbar">01 / x̄-Chart</a></li>
+    <li><a href="#pchart">02 / p-Chart</a></li>
+    <li><a href="#cchart">03 / c-Chart</a></li>
+    <li><a href="#capable">04 / Control vs. Capable</a></li>
+    <li><a href="#errors">05 / Common Errors</a></li>
+  </ul>
+</nav>
+
+<main id="main-content">
+
+  <!-- ════════════════════════════════════════════
+       01  x̄-CHART
+  ═════════════════════════════════════════════ -->
+  <section id="xbar">
+    <span class="section-num">01</span>
+    <h2>x̄-Chart <span style="font-size:1rem;font-weight:400;color:var(--muted);">(Variable Data — Process Mean)</span></h2>
+
+    <p class="core-idea">The Core Idea</p>
+    <p>An x̄-chart (pronounced "x-bar chart") monitors whether the <strong>average</strong> of a measurable quantity — time, weight, length, temperature — stays within acceptable bounds. It answers: <em>Is the process mean drifting?</em></p>
+    <p>You set upper and lower control limits a chosen number of standard deviations from the known or target process mean. If a sample average falls outside those limits, the process is flagged as out of statistical control.</p>
+
+    <div class="formula-grid">
+      <div class="formula-card">
+        <div class="fc-label">Upper Control Limit</div>
+        <div class="fc-formula">UCL = x̄ + z·(σ ÷ √n)</div>
+      </div>
+      <div class="formula-card">
+        <div class="fc-label">Lower Control Limit</div>
+        <div class="fc-formula">LCL = x̄ − z·(σ ÷ √n)</div>
+      </div>
+      <div class="formula-card">
+        <div class="fc-label">Standard Error of the Mean</div>
+        <div class="fc-formula">σ_x̄ = σ ÷ √n</div>
+      </div>
+    </div>
+
+    <div class="key-point">
+      <strong>What z controls.</strong> The z-value sets the width of the control band. <code>z = 3</code> (three-sigma) gives a Type I error of 0.26% — a false alarm rate of about 1 in 385 samples. <code>z = 1.96</code> gives 5% (1 in 20). Wider bands catch fewer false alarms but are slower to detect real shifts. Narrower bands are sensitive but noisy. Your choice of z is a deliberate trade-off, not a default.
+    </div>
+
+    <div class="example">
+      <div class="example-header">Worked Example A <span>— x̄-Chart Setup &amp; Interpretation</span></div>
+      <div class="example-body">
+        <h3>Ridgeline Credit Union — Drive-Through Service Time</h3>
+        <p>A credit union monitors its drive-through service time as a key quality metric. Management has established the following process parameters:</p>
+        <ul style="padding-left:1.5rem; margin-bottom:1rem; color:var(--muted);">
+          <li>Known process mean: <strong>μ = 5.0 minutes</strong></li>
+          <li>Known process standard deviation: <strong>σ = 1.5 minutes</strong></li>
+          <li>Sample size: <strong>n = 6 customers</strong> per sample</li>
+          <li>Desired Type I error: <strong>5%</strong>, so <strong>z = 1.96</strong></li>
+        </ul>
+        <p>Two recent consecutive samples came in at <strong>3.70 minutes</strong> and <strong>3.68 minutes</strong>. Is the process in statistical control?</p>
+
+        <ol>
+          <li><strong>Calculate the standard error of the mean:</strong>
+            <pre>σ_x̄ = 1.5 ÷ √6
+      = 1.5 ÷ 2.449
+      ≈ 0.612 minutes</pre>
+          </li>
+          <li><strong>Calculate the control limits:</strong>
+            <pre>UCL = 5.0 + 1.96 × 0.612 = 5.0 + 1.20 = 6.20 min
+LCL = 5.0 − 1.96 × 0.612 = 5.0 − 1.20 = 3.80 min</pre>
+          </li>
+          <li><strong>Check the two samples against the limits:</strong>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Sample</th><th>x̄ Value</th><th>Within LCL (3.80)?</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr class="out-of-control"><td>1</td><td>3.70 min</td><td>No — below LCL</td><td>⚠ Out of control</td></tr>
+                  <tr class="out-of-control"><td>2</td><td>3.68 min</td><td>No — below LCL</td><td>⚠ Out of control</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </li>
+          <li><strong>Interpret:</strong> Both samples fall below the lower control limit. The process is <strong>out of statistical control</strong>. Something assignable — not random chance — is causing times to drop below the control floor. Investigate before attributing this to normal variation.</li>
+        </ol>
+
+        <div class="key-point" style="margin-top:1.25rem;">
+          <strong>Below the LCL can also be a problem.</strong> In service contexts, unusually fast times might mean proper steps are being skipped. "Better than target" is not always good — it depends on whether speed comes at the expense of accuracy or compliance.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       02  p-CHART
+  ═════════════════════════════════════════════ -->
+  <section id="pchart">
+    <span class="section-num">02</span>
+    <h2>p-Chart <span style="font-size:1rem;font-weight:400;color:var(--muted);">(Attribute Data — Proportion Defective)</span></h2>
+
+    <p class="core-idea">The Core Idea</p>
+    <p>A p-chart monitors the <strong>proportion of defective items</strong> in a sample. Each item is classified as either conforming or nonconforming — pass or fail. There is no continuous measurement, only a count. The chart answers: <em>Is the defect rate drifting?</em></p>
+    <p>You collect multiple samples of size <em>n</em> over time, compute the fraction defective in each, and plot against control limits derived from the <strong>average fraction defective</strong> across all samples combined.</p>
+
+    <div class="formula-grid">
+      <div class="formula-card">
+        <div class="fc-label">Average Fraction Defective</div>
+        <div class="fc-formula">p̄ = Total defects ÷ (n × k)</div>
+      </div>
+      <div class="formula-card">
+        <div class="fc-label">Std Dev of Proportion</div>
+        <div class="fc-formula">σ_p = √[p̄(1−p̄) ÷ n]</div>
+      </div>
+      <div class="formula-card">
+        <div class="fc-label">Control Limits</div>
+        <div class="fc-formula">UCL = p̄ + z·σ_p<br>LCL = p̄ − z·σ_p</div>
+      </div>
+    </div>
+
+    <div class="key-point">
+      <strong>Where p̄ comes from.</strong> k is the number of samples (time periods). You're averaging over the full data set to get a stable baseline fraction defective. A single bad week should not define your centerline — pool all observations first.
+    </div>
+
+    <div class="key-point">
+      <strong>LCL floor at zero.</strong> If the calculated LCL is negative, set it to 0. A proportion cannot be negative. Negative LCL values are a purely mathematical artifact and are replaced with the physical floor.
+    </div>
+
+    <div class="example">
+      <div class="example-header">Worked Example B <span>— p-Chart with 12 Samples</span></div>
+      <div class="example-body">
+        <h3>Harborview Savings — Weekly Booking Error Rate</h3>
+        <p>A bank tracks incorrect account numbers in weekly random samples of <strong>n = 2,500 deposits each</strong> over <strong>k = 12 weeks</strong>. The total number of errors across all weeks is <strong>147</strong>.</p>
+        <p>Using three-sigma control limits (z = 3, Type I error ≈ 0.26%), is the booking process in statistical control?</p>
+
+        <ol>
+          <li><strong>Compute average fraction defective:</strong>
+            <pre>p̄ = 147 ÷ (2,500 × 12)
+   = 147 ÷ 30,000
+   = 0.0049  (0.49%)</pre>
+          </li>
+          <li><strong>Compute the standard deviation of the proportion:</strong>
+            <pre>σ_p = √[ 0.0049 × (1 − 0.0049) ÷ 2,500 ]
+     = √[ 0.0049 × 0.9951 ÷ 2,500 ]
+     = √[ 0.000001951 ]
+     ≈ 0.001397</pre>
+          </li>
+          <li><strong>Set control limits (z = 3):</strong>
+            <pre>UCL = 0.0049 + 3(0.001397) = 0.0049 + 0.0042 = 0.0091
+LCL = 0.0049 − 3(0.001397) = 0.0049 − 0.0042 = 0.0007</pre>
+          </li>
+          <li><strong>Compute and check each week's fraction defective:</strong>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Week</th><th>Errors</th><th>Fraction (p)</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>1</td><td>15</td><td>0.0060</td><td>✓ In control</td></tr>
+                  <tr><td>2</td><td>12</td><td>0.0048</td><td>✓ In control</td></tr>
+                  <tr><td>3</td><td>19</td><td>0.0076</td><td>✓ In control</td></tr>
+                  <tr><td>4</td><td>2</td><td>0.0008</td><td>✓ In control</td></tr>
+                  <tr><td>5</td><td>19</td><td>0.0076</td><td>✓ In control</td></tr>
+                  <tr><td>6</td><td>4</td><td>0.0016</td><td>✓ In control</td></tr>
+                  <tr class="out-of-control"><td>7</td><td>24</td><td>0.0096</td><td>⚠ Above UCL (0.0091)</td></tr>
+                  <tr><td>8</td><td>7</td><td>0.0028</td><td>✓ In control</td></tr>
+                  <tr><td>9</td><td>10</td><td>0.0040</td><td>✓ In control</td></tr>
+                  <tr><td>10</td><td>17</td><td>0.0068</td><td>✓ In control</td></tr>
+                  <tr><td>11</td><td>15</td><td>0.0060</td><td>✓ In control</td></tr>
+                  <tr><td>12</td><td>3</td><td>0.0012</td><td>✓ In control</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </li>
+          <li><strong>Interpret:</strong> Week 7 plots above the UCL. The process is <strong>out of statistical control</strong> — one point exceeds the three-sigma upper bound. An assignable cause should be investigated for that week before concluding the overall process is stable.</li>
+        </ol>
+
+        <div class="warning">
+          <strong>One point out is enough.</strong> You don't need a run of high values or a trend — a single point outside a control limit is sufficient to declare the process out of statistical control. The question on the exam will often give you 12 samples expecting you to check all 12.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       03  c-CHART
+  ═════════════════════════════════════════════ -->
+  <section id="cchart">
+    <span class="section-num">03</span>
+    <h2>c-Chart <span style="font-size:1rem;font-weight:400;color:var(--muted);">(Attribute Data — Count of Defects)</span></h2>
+
+    <p class="core-idea">The Core Idea</p>
+    <p>A c-chart monitors the <strong>number of defects per unit</strong> — not the fraction of defective items, but the raw count of flaws. Use it when each unit can have multiple defects, and you're tracking defect density rather than pass/fail status.</p>
+    <p>The c-chart assumes defect counts follow a <strong>Poisson distribution</strong>. Its key property: the mean and variance of a Poisson distribution are equal, so the standard deviation is simply <strong>√c̄</strong>.</p>
+
+    <div class="formula-grid">
+      <div class="formula-card">
+        <div class="fc-label">Average Defects per Unit</div>
+        <div class="fc-formula">c̄ = Total defects ÷ k</div>
+      </div>
+      <div class="formula-card">
+        <div class="fc-label">Standard Deviation</div>
+        <div class="fc-formula">σ_c = √c̄</div>
+      </div>
+      <div class="formula-card">
+        <div class="fc-label">Control Limits</div>
+        <div class="fc-formula">UCL = c̄ + z·√c̄<br>LCL = c̄ − z·√c̄</div>
+      </div>
+    </div>
+
+    <div class="key-point">
+      <strong>p-chart vs. c-chart — the choice rule.</strong> If you're asking "what fraction of units were defective?" → p-chart. If you're asking "how many defects did each unit have?" → c-chart. A single roll of paper can have 5 defects; a single deposit can either be correct or incorrect but not "2.3 defective."
+    </div>
+
+    <div class="example">
+      <div class="example-header">Worked Example C <span>— c-Chart Setup &amp; Interpretation</span></div>
+      <div class="example-body">
+        <h3>Northfield Paper — Defects per Roll</h3>
+        <p>A paper manufacturer tracks the number of defects per roll as its final quality check. When the process is in control, it averages <strong>c̄ = 20 defects per roll</strong>. Management wants to use <strong>two-sigma control limits</strong>.</p>
+
+        <ol>
+          <li><strong>Compute the standard deviation:</strong>
+            <pre>σ_c = √20 ≈ 4.47 defects</pre>
+          </li>
+          <li><strong>Set two-sigma control limits:</strong>
+            <pre>UCL = 20 + 2(4.47) = 20 + 8.94 ≈ 28.94
+LCL = 20 − 2(4.47) = 20 − 8.94 ≈ 11.06</pre>
+          </li>
+          <li><strong>Check five consecutive rolls, then a sixth from a new supplier:</strong>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Roll</th><th>Defects</th><th>Source</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>1</td><td>16</td><td>Regular</td><td>✓ In control</td></tr>
+                  <tr><td>2</td><td>21</td><td>Regular</td><td>✓ In control</td></tr>
+                  <tr><td>3</td><td>17</td><td>Regular</td><td>✓ In control</td></tr>
+                  <tr><td>4</td><td>22</td><td>Regular</td><td>✓ In control</td></tr>
+                  <tr><td>5</td><td>24</td><td>Regular</td><td>✓ In control</td></tr>
+                  <tr class="out-of-control"><td>6</td><td>5</td><td>New supplier</td><td>⚠ Below LCL (11.06)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </li>
+          <li><strong>Interpret:</strong> Rolls 1–5 all fall between LCL (11.06) and UCL (28.94) — in control. Roll 6 with only 5 defects falls <strong>below the lower control limit</strong>. The process is out of statistical control on the sixth roll.</li>
+        </ol>
+
+        <div class="key-point">
+          <strong>Why can "fewer defects" be out of control?</strong> Control charts measure statistical stability, not performance direction. A result far below the LCL signals that something changed — in this case, the pulp source. Whether that change is good or bad requires investigation. If the new supplier's pulp genuinely improves quality, the baseline c̄ should be recalculated to reflect the new process mean.
+        </div>
+
+        <div class="warning">
+          <strong>Two-sigma vs. three-sigma matters here.</strong> At two-sigma, the Type I error rate is roughly 4.6% — about 1 false alarm in every 22 samples. With only 6 rolls, this is a fairly liberal band. If the manufacturer switched to three-sigma limits, the LCL would drop to about 6.6 — and roll 6 would still signal out-of-control, but barely. When the exam specifies sigma level, use it exactly.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       04  CONTROL vs. CAPABLE
+  ═════════════════════════════════════════════ -->
+  <section id="capable">
+    <span class="section-num">04</span>
+    <h2>Control vs. Capable <span style="font-size:1rem;font-weight:400;color:var(--muted);">(Two Different Questions)</span></h2>
+
+    <p class="core-idea">The Core Idea</p>
+    <p>These two concepts are the most commonly conflated in SPC. They answer <em>different</em> questions and require entirely different calculations.</p>
+
+    <div class="table-wrap" style="margin:1.5rem 0;">
+      <table>
+        <thead>
+          <tr><th>Concept</th><th>Question</th><th>Benchmark</th><th>Tool</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>In Statistical Control</strong></td>
+            <td>Is the process <em>stable</em> — only random variation, no assignable causes?</td>
+            <td>Control limits (derived from the process itself)</td>
+            <td>x̄, p, or c chart</td>
+          </tr>
+          <tr>
+            <td><strong>Process Capable</strong></td>
+            <td>Is the process <em>good enough</em> — does it meet customer specifications?</td>
+            <td>Specification limits (set by customer or design)</td>
+            <td>Process Capability Ratio (C<sub>p</sub>)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="warning">
+      <strong>Control ≠ Capable.</strong> A process can be perfectly in statistical control and still produce output that fails specification. All "in control" means is that the variation is consistent and predictable. Whether that predictable variation falls within customer tolerances is a separate, independent question. You must evaluate both.
+    </div>
+
+    <div class="formula-grid" style="margin-top:1.5rem;">
+      <div class="formula-card">
+        <div class="fc-label">Process Capability Ratio</div>
+        <div class="fc-formula">C<sub>p</sub> = (USL − LSL) ÷ 6σ</div>
+      </div>
+      <div class="formula-card">
+        <div class="fc-label">Rule of Thumb</div>
+        <div class="fc-formula">C<sub>p</sub> ≥ 1.33 → Capable<br>C<sub>p</sub> = 1.00 → Borderline<br>C<sub>p</sub> &lt; 1.00 → Not capable</div>
+      </div>
+      <div class="formula-card">
+        <div class="fc-label">What 6σ Means</div>
+        <div class="fc-formula">Six standard deviations<br>span the natural variation<br>of the process (±3σ)</div>
+      </div>
+    </div>
+
+    <div class="key-point">
+      <strong>USL and LSL come from the customer.</strong> They are specification limits, not control limits. The denominator 6σ comes from the process. C<sub>p</sub> is the ratio of the customer's tolerance width to the process's natural spread. A C<sub>p</sub> of 1.33 means the tolerance is one-third wider than the process spread — a meaningful safety margin.
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════
+       05  COMMON ERRORS
+  ═════════════════════════════════════════════ -->
+  <section id="errors">
+    <span class="section-num">05</span>
+    <h2>Quick Reference <span style="font-size:1rem;font-weight:400;color:var(--muted);">Common Errors</span></h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:45%">The Error</th><th>The Correction</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Using n (sample size) instead of k (number of samples) in the denominator of p̄</td>
+            <td>p̄ = Total defects ÷ (n × k). Both sample size and the number of samples go in the denominator.</td>
+          </tr>
+          <tr>
+            <td>Using p-chart formulas for count-of-defects data</td>
+            <td>If each unit can have multiple defects, use a c-chart. p-chart is for proportion pass/fail only.</td>
+          </tr>
+          <tr>
+            <td>Setting a negative LCL on a p-chart or c-chart</td>
+            <td>Proportions and counts cannot be negative. Floor the LCL at 0.</td>
+          </tr>
+          <tr>
+            <td>Confusing z = 3 (three-sigma) with 3% Type I error</td>
+            <td>Three-sigma gives Type I error of 0.26% — not 3%. Two-sigma ≈ 4.6%. The relationship is not linear.</td>
+          </tr>
+          <tr>
+            <td>Declaring "in control" after checking only a few samples</td>
+            <td>Check every sample against the limits. One out-of-control point is sufficient to flag the process.</td>
+          </tr>
+          <tr>
+            <td>Assuming "in control" means the process meets specifications</td>
+            <td>Control and capability are independent. A stable process can still produce output outside customer tolerances — check C<sub>p</sub> separately.</td>
+          </tr>
+          <tr>
+            <td>Using σ instead of σ/√n for x̄-chart limits</td>
+            <td>x̄-chart limits use the standard error of the mean: σ ÷ √n. Raw σ would produce limits appropriate for individual observations, not sample averages.</td>
+          </tr>
+          <tr>
+            <td>Treating a below-LCL result as always good news</td>
+            <td>Out-of-control means statistically unusual in either direction. A below-LCL result still requires investigation — the process changed, and you need to understand why.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Operations Management · Statistical Process Control · Field Guide · For Educational Use
+</footer>
+
+</body>
+</html>
